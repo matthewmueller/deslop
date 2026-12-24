@@ -1,3 +1,10 @@
+# 0.2.1 / 2026-12-24
+
+- add: restore `nocommentedcode` for unambiguous Go code comments (`:=` assignments and `ident.Method(` calls, without English keyword heuristics)
+- fix: enforce `funcnaming` on `*_test.go` with a separate `-funcnaming.testmax` limit (default 45 chars)
+- fix: flag long non-returning `else` blocks (> 3 statements) in `noelse` while keeping short symmetric `if/else` allowed
+- fix: stop skipping `scripts/` in `clicheck`, `envcheck`, `nolog`, `nofmt`, and `nocontextbg`
+
 # 0.2.0 / 2026-12-24
 
 - add: `testpkg` analyzer requiring external `<pkg>_test` packages for `*_test.go` files
