@@ -1,3 +1,19 @@
+# 0.2.0 / 2026-12-24
+
+- add: `testpkg` analyzer requiring external `<pkg>_test` packages for `*_test.go` files
+- add: `testhelper` analyzer requiring test helpers to accept `testing.TB` and call `t.Helper()`
+- add: `noerrorsas` analyzer flagging `errors.As` in favor of `errors.AsType[T](err)`
+- add: `nocontextbg` analyzer flagging `context.Background()`/`TODO()` outside `main`, `internal/cli`, `scripts/`, and tests
+- add: `noiprefix` analyzer flagging `I`-prefixed interface names (e.g. `IStore`)
+- add: `acronymcase` analyzer enforcing word-cased acronyms in declarations (`UserID` -> `UserId`, `BaseURL` -> `BaseUrl`)
+- add: flag `fmt.Print`/`fmt.Printf` in `nofmt`, `pflag`/`urfave/cli/v3` in `clicheck`, `errors.New` in `lowercaseerror`, interface methods in `nogetter`, and any `stretchr/testify/...` subpackage in `ischeck`
+- remove: drop `nocommentedcode` and `linelength` analyzers
+- remove: strip multi-line boilerplate templates from diagnostic messages and drop `github.com/livebud/cli` from `go.mod`
+- fix: skip generated files (`ast.IsGenerated` and generator banners) across all analyzers
+- fix: switch remaining analyzers (`clicheck`, `nofmt`, `errwrap`, `lowercaseerror`, `muxcheck`, `testcheck`) to `go/types` resolution
+- fix: stop double-counting `switch`/`case` in `nesting`, exclude `context.Context` from `params`, skip tests in `funcnaming`, and scope `noelse` to superfluous `else` after returning/breaking `if` blocks
+- fix: allow `os.Args` in `package main`, skip `scripts/` for app-level checks, allow `//go:embed` in `noglobals`, allow `t.Helper()` closures in `ischeck`, and detect `map[K]struct` and named struct tables with `t.Run` in `notabletest`
+
 # 0.0.10 / 2026-12-24
 
 - fix: upgrade to Go 1.27 and `golang.org/x/tools` `v0.54.0` so `deslop` works on Go 1.27 modules
