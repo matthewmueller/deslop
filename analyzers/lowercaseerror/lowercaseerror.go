@@ -1,15 +1,17 @@
 package lowercaseerror
 
 import (
-	"fmt"
 	"go/ast"
 	"go/token"
-	"strings"
+	"strconv"
 	"unicode"
+	"unicode/utf8"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 )
 
+// New returns the lowercaseerror analyzer.
 func New() *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name: "lowercaseerror",
@@ -19,60 +21,45 @@ func New() *analysis.Analyzer {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	skipped := check.Skip(pass, false)
 	for _, f := range pass.Files {
-		name := pass.Fset.File(f.Pos()).Name()
-		if strings.Contains(name, "/go-build/") {
+		if skipped[pass.Fset.File(f.Pos())] {
 			continue
 		}
-		if strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		ast.Inspect(f, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			if !isErrorfCall(call) {
-				return true
-			}
-			if len(call.Args) == 0 {
-				return true
-			}
-			lit, ok := call.Args[0].(*ast.BasicLit)
-			if !ok {
-				return true
-			}
-			if lit.Kind != token.STRING {
-				return true
-			}
-			val := lit.Value
-			if len(val) < 2 {
-				return true
-			}
-			// Remove opening quote
-			content := val[1:]
-			if len(content) == 0 {
-				return true
-			}
-			firstRune := rune(content[0])
-			if unicode.IsUpper(firstRune) {
-				msg := fmt.Sprintf("error strings should start with lowercase; got %s", val)
-				pass.Reportf(lit.Pos(), "%s", msg)
-			}
-			return true
-		})
+		checkFile(pass, f)
 	}
 	return nil, nil
 }
 
-func isErrorfCall(call *ast.CallExpr) bool {
-	sel, ok := call.Fun.(*ast.SelectorExpr)
+func checkFile(pass *analysis.Pass, f *ast.File) {
+	ast.Inspect(f, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) == 0 {
+			return true
+		}
+		if !isErrorCall(pass, call) {
+			return true
+		}
+		lit, ok := call.Args[0].(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			return true
+		}
+		content, err := strconv.Unquote(lit.Value)
+		if err != nil || content == "" {
+			return true
+		}
+		firstRune, _ := utf8.DecodeRuneInString(content)
+		if unicode.IsUpper(firstRune) {
+			pass.Reportf(lit.Pos(), "error strings should start with lowercase; got %s", lit.Value)
+		}
+		return true
+	})
+}
+
+func isErrorCall(pass *analysis.Pass, call *ast.CallExpr) bool {
+	pkg, name, ok := check.Callee(pass, call)
 	if !ok {
 		return false
 	}
-	ident, ok := sel.X.(*ast.Ident)
-	if !ok {
-		return false
-	}
-	return ident.Name == "fmt" && sel.Sel.Name == "Errorf"
+	return (pkg == "fmt" && name == "Errorf") || (pkg == "errors" && name == "New")
 }

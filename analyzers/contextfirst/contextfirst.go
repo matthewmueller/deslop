@@ -2,12 +2,12 @@ package contextfirst
 
 import (
 	"go/ast"
-	"strings"
-	"unicode"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 )
 
+// New returns the contextfirst analyzer.
 func New() *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name: "contextfirst",
@@ -17,23 +17,24 @@ func New() *analysis.Analyzer {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	skipped := check.Skip(pass, false)
 	for _, f := range pass.Files {
-		name := pass.Fset.File(f.Pos()).Name()
-		if strings.HasSuffix(name, "_test.go") {
+		if skipped[pass.Fset.File(f.Pos())] {
 			continue
 		}
-		for _, decl := range f.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Name == nil {
-				continue
-			}
-			if !isExported(fn.Name.Name) {
-				continue
-			}
-			checkFunc(pass, fn)
-		}
+		checkFile(pass, f)
 	}
 	return nil, nil
+}
+
+func checkFile(pass *analysis.Pass, f *ast.File) {
+	for _, decl := range f.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Name == nil || !ast.IsExported(fn.Name.Name) {
+			continue
+		}
+		checkFunc(pass, fn)
+	}
 }
 
 func checkFunc(pass *analysis.Pass, fn *ast.FuncDecl) {
@@ -41,13 +42,9 @@ func checkFunc(pass *analysis.Pass, fn *ast.FuncDecl) {
 	if params == nil || len(params.List) == 0 {
 		return
 	}
-
-	// Check if first param is context.Context — if so, no issue.
 	if isContextType(pass, params.List[0].Type) {
 		return
 	}
-
-	// Check remaining params for context.Context.
 	for i := 1; i < len(params.List); i++ {
 		if isContextType(pass, params.List[i].Type) {
 			pass.Reportf(fn.Pos(), "context.Context should be the first parameter of %s", fn.Name.Name)
@@ -57,16 +54,6 @@ func checkFunc(pass *analysis.Pass, fn *ast.FuncDecl) {
 }
 
 func isContextType(pass *analysis.Pass, expr ast.Expr) bool {
-	tv, ok := pass.TypesInfo.Types[expr]
-	if !ok {
-		return false
-	}
-	return tv.Type.String() == "context.Context"
-}
-
-func isExported(name string) bool {
-	if name == "" {
-		return false
-	}
-	return unicode.IsUpper(rune(name[0]))
+	t := pass.TypesInfo.TypeOf(expr)
+	return t != nil && t.String() == "context.Context"
 }

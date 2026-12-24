@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
@@ -20,6 +21,7 @@ func New() *analysis.Analyzer {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	skipped := check.Skip(pass, true)
 	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 
 	nodeFilter := []ast.Node{
@@ -28,6 +30,9 @@ func run(pass *analysis.Pass) (any, error) {
 
 	insp.Preorder(nodeFilter, func(n ast.Node) {
 		ifStmt := n.(*ast.IfStmt)
+		if skipped[pass.Fset.File(ifStmt.Pos())] {
+			return
+		}
 		if isErrEqualsNil(ifStmt.Cond) {
 			pass.Reportf(ifStmt.Pos(), "avoid \"if err == nil\"; invert to \"if err != nil { return ... }\" and keep the happy path on the left. If the nil path is genuinely shorter, use \"nil == err\" to suppress this warning.")
 		}
@@ -42,11 +47,7 @@ func isErrEqualsNil(expr ast.Expr) bool {
 	if !ok || binExpr.Op != token.EQL {
 		return false
 	}
-	if isErrIdent(binExpr.X) && isNilIdent(binExpr.Y) {
-		return true
-	}
-	// "nil == err" is allowed as an escape hatch.
-	return false
+	return isErrIdent(binExpr.X) && isNilIdent(binExpr.Y)
 }
 
 func isErrIdent(expr ast.Expr) bool {

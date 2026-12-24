@@ -8,7 +8,6 @@ func New() []*analysis.Analyzer {
 		NewNesting(),
 		NewParams(),
 		NewNaming(),
-		NewLineLength(),
 		NewFuncLength(),
 	}
 }

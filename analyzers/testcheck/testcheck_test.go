@@ -21,3 +21,13 @@ func TestNaming(t *testing.T) {
 	testdata := analysistest.TestData()
 	analysistest.Run(t, testdata, testcheck.NewNaming(), "naming")
 }
+
+func TestPkg(t *testing.T) {
+	testdata := analysistest.TestData()
+	analysistest.Run(t, testdata, testcheck.NewPkg(), "pkgbad", "pkggood")
+}
+
+func TestHelper(t *testing.T) {
+	testdata := analysistest.TestData()
+	analysistest.Run(t, testdata, testcheck.NewHelper(), "helper")
+}

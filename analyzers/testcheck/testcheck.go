@@ -8,5 +8,7 @@ func New() []*analysis.Analyzer {
 		NewNoTable(),
 		NewIsCheck(),
 		NewNaming(),
+		NewPkg(),
+		NewHelper(),
 	}
 }

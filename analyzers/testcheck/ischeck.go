@@ -2,89 +2,28 @@ package testcheck
 
 import (
 	"go/ast"
+	"strconv"
 	"strings"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 )
 
-// NewIsCheck reports direct t.Fatal/t.Error calls and discouraged test imports.
+// NewIsCheck reports direct t.Fatal/t.Error calls and testify imports in tests.
 func NewIsCheck() *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name:     "ischeck",
-		Doc:      "reports direct t.Fatal/t.Error calls in tests; use github.com/matryer/is instead",
+		Doc:      "reports direct t.Fatal/t.Error calls and testify imports in tests; use github.com/matryer/is instead",
 		Requires: []*analysis.Analyzer{inspect.Analyzer},
 		Run:      runIsCheck,
 	}
 }
 
-const isTemplate = `Use github.com/matryer/is for test assertions. The API:
-  - is.Equal(got, want) asserts got == want (uses reflect.DeepEqual for structs/slices)
-  - is.True(expr) asserts expr is true
-  - is.NoErr(err) asserts err is nil
-
-=== TEMPLATE START ===
-
-package example_test
-
-import (
-    "testing"
-
-    "github.com/matryer/is"
-)
-
-func TestCreate(t *testing.T) {
-    is := is.New(t)
-    result, err := Create("test")
-    is.NoErr(err)
-    is.Equal(result.Name, "test")
-}
-
-func TestCreateValidation(t *testing.T) {
-    is := is.New(t)
-    _, err := Create("")
-    is.True(err != nil)
-    is.True(strings.Contains(err.Error(), "name is required"))
-}
-
-// Use a helper for repeated setup:
-func setup(t *testing.T) *Client {
-    t.Helper()
-    client, err := NewClient("test://localhost")
-    if err != nil {
-        t.Fatal(err) // t.Fatal is OK in setup helpers, not in assertions
-    }
-    return client
-}
-
-func TestClientGet(t *testing.T) {
-    is := is.New(t)
-    client := setup(t)
-    resp, err := client.Get("/health")
-    is.NoErr(err)
-    is.Equal(resp.Status, 200)
-}
-
-=== TEMPLATE END ===`
-
 func runIsCheck(pass *analysis.Pass) (any, error) {
-	if !hasTestFiles(pass) {
-		return nil, nil
-	}
-
-	flaggedImports := map[string]bool{
-		"github.com/stretchr/testify":         true,
-		"github.com/stretchr/testify/assert":  true,
-		"github.com/stretchr/testify/require": true,
-	}
-
-	flaggedMethods := map[string]bool{
-		"Fatal":  true,
-		"Fatalf": true,
-		"Error":  true,
-		"Errorf": true,
-	}
+	skippedGenerated := check.Skip(pass, true)
+	skippedNonTests := check.SkipNonTests(pass)
 
 	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 
@@ -93,59 +32,84 @@ func runIsCheck(pass *analysis.Pass) (any, error) {
 		(*ast.ImportSpec)(nil),
 	}
 
-	insp.Preorder(nodeFilter, func(n ast.Node) {
+	insp.WithStack(nodeFilter, func(n ast.Node, push bool, stack []ast.Node) bool {
+		if !push {
+			return false
+		}
+		tf := pass.Fset.File(n.Pos())
 		switch node := n.(type) {
 		case *ast.ImportSpec:
-			path := strings.Trim(node.Path.Value, `"`)
-			if flaggedImports[path] {
-				pass.Reportf(node.Pos(), "do not use %q; use github.com/matryer/is instead\n\n%s", path, isTemplate)
+			if skippedGenerated[tf] {
+				return false
 			}
+			checkTestifyImport(pass, node)
 		case *ast.CallExpr:
-			sel, ok := node.Fun.(*ast.SelectorExpr)
-			if !ok {
-				return
+			if skippedNonTests[tf] {
+				return false
 			}
-			if !flaggedMethods[sel.Sel.Name] {
-				return
-			}
-			ident, ok := sel.X.(*ast.Ident)
-			if !ok {
-				return
-			}
-			if ident.Name != "t" && ident.Name != "tb" {
-				return
-			}
-			pos := pass.Fset.Position(node.Pos())
-			if !strings.HasSuffix(pos.Filename, "_test.go") {
-				return
-			}
-			if isInHelper(pass, node) {
-				return
-			}
-			pass.Reportf(node.Pos(), "avoid t.%s for assertions; use github.com/matryer/is instead\n\n%s", sel.Sel.Name, isTemplate)
+			checkTestingCall(pass, node, stack)
 		}
+		return true
 	})
 
 	return nil, nil
 }
 
-// isInHelper checks if the call is inside a function that calls t.Helper().
-func isInHelper(pass *analysis.Pass, call *ast.CallExpr) bool {
-	for _, f := range pass.Files {
-		for _, decl := range f.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Body == nil {
-				continue
-			}
-			if fn.Pos() <= call.Pos() && call.End() <= fn.End() {
-				return hasHelperCall(fn.Body)
-			}
+func checkTestifyImport(pass *analysis.Pass, spec *ast.ImportSpec) {
+	path, err := strconv.Unquote(spec.Path.Value)
+	if err != nil {
+		return
+	}
+	if path == "github.com/stretchr/testify" || strings.HasPrefix(path, "github.com/stretchr/testify/") {
+		pass.Reportf(spec.Pos(), "do not use %q; use github.com/matryer/is instead", path)
+	}
+}
+
+func checkTestingCall(pass *analysis.Pass, call *ast.CallExpr, stack []ast.Node) {
+	pkg, name, ok := check.Callee(pass, call)
+	if !ok || pkg != "testing" || !isFlaggedMethod(name) {
+		return
+	}
+	if isInHelper(pass, stack) {
+		return
+	}
+	pass.Reportf(call.Pos(), "avoid %s for assertions; use github.com/matryer/is instead", formatCall(call, name))
+}
+
+func isFlaggedMethod(name string) bool {
+	switch name {
+	case "Fatal", "Fatalf", "Error", "Errorf":
+		return true
+	}
+	return false
+}
+
+func formatCall(call *ast.CallExpr, name string) string {
+	if sel, ok := call.Fun.(*ast.SelectorExpr); ok {
+		if ident, ok := sel.X.(*ast.Ident); ok {
+			return ident.Name + "." + name
+		}
+	}
+	return "testing." + name
+}
+
+// isInHelper reports whether the innermost enclosing function calls testing.TB.Helper.
+func isInHelper(pass *analysis.Pass, stack []ast.Node) bool {
+	for i := len(stack) - 2; i >= 0; i-- {
+		switch fn := stack[i].(type) {
+		case *ast.FuncDecl:
+			return hasHelperCall(pass, fn.Body)
+		case *ast.FuncLit:
+			return hasHelperCall(pass, fn.Body)
 		}
 	}
 	return false
 }
 
-func hasHelperCall(body *ast.BlockStmt) bool {
+func hasHelperCall(pass *analysis.Pass, body *ast.BlockStmt) bool {
+	if body == nil {
+		return false
+	}
 	for _, stmt := range body.List {
 		exprStmt, ok := stmt.(*ast.ExprStmt)
 		if !ok {
@@ -155,11 +119,8 @@ func hasHelperCall(body *ast.BlockStmt) bool {
 		if !ok {
 			continue
 		}
-		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok {
-			continue
-		}
-		if sel.Sel.Name == "Helper" {
+		pkg, name, ok := check.Callee(pass, call)
+		if ok && pkg == "testing" && name == "Helper" {
 			return true
 		}
 	}

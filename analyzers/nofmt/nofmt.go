@@ -3,21 +3,28 @@ package nofmt
 import (
 	"go/ast"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 )
 
+// New returns the nofmt analyzer.
 func New() *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name:     "nofmt",
-		Doc:      "reports calls to fmt.Println (example analyzer)",
+		Doc:      "reports calls to fmt.Print/Printf/Println; use structured logging or an explicit io.Writer instead",
 		Requires: []*analysis.Analyzer{inspect.Analyzer},
 		Run:      run,
 	}
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	if check.InScripts(pass.Pkg.Path()) {
+		return nil, nil
+	}
+
+	skipped := check.Skip(pass, false)
 	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 
 	nodeFilter := []ast.Node{
@@ -26,16 +33,16 @@ func run(pass *analysis.Pass) (any, error) {
 
 	insp.Preorder(nodeFilter, func(n ast.Node) {
 		call := n.(*ast.CallExpr)
-		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok {
+		if skipped[pass.Fset.File(call.Pos())] {
 			return
 		}
-		ident, ok := sel.X.(*ast.Ident)
-		if !ok {
+		pkg, name, ok := check.Callee(pass, call)
+		if !ok || pkg != "fmt" {
 			return
 		}
-		if ident.Name == "fmt" && sel.Sel.Name == "Println" {
-			pass.Reportf(call.Pos(), "avoid fmt.Println; use structured logging instead")
+		switch name {
+		case "Print", "Printf", "Println":
+			pass.Reportf(call.Pos(), "avoid fmt.%s; use structured logging or an explicit io.Writer instead", name)
 		}
 	})
 

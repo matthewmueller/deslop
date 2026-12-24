@@ -1,9 +1,9 @@
 package complexity
 
 import (
-	"fmt"
 	"go/ast"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 )
 
@@ -24,32 +24,39 @@ func NewNesting() *analysis.Analyzer {
 }
 
 func runNesting(pass *analysis.Pass, maxNesting int) (any, error) {
+	skipped := check.Skip(pass, true)
 	for _, f := range pass.Files {
-		ast.Inspect(f, func(n ast.Node) bool {
-			fn, ok := n.(*ast.FuncDecl)
-			if !ok || fn.Body == nil {
-				return true
-			}
-			depth := maxDepth(fn.Body, 0)
-			if depth > maxNesting {
-				msg := fmt.Sprintf("function %s has nesting depth %d (max %d); simplify with early returns or extract helpers", fn.Name.Name, depth, maxNesting)
-				pass.Reportf(fn.Name.Pos(), "%s", msg)
-			}
-			return false
-		})
+		if skipped[pass.Fset.File(f.Pos())] {
+			continue
+		}
+		checkNestingFile(pass, f, maxNesting)
 	}
 	return nil, nil
 }
 
+func checkNestingFile(pass *analysis.Pass, f *ast.File, maxNesting int) {
+	ast.Inspect(f, func(n ast.Node) bool {
+		fn, ok := n.(*ast.FuncDecl)
+		if !ok || fn.Body == nil {
+			return true
+		}
+		depth := maxDepth(fn.Body, 0)
+		if depth > maxNesting {
+			pass.Reportf(fn.Name.Pos(), "function %s has nesting depth %d (max %d); simplify with early returns or extract helpers", fn.Name.Name, depth, maxNesting)
+		}
+		return false
+	})
+}
+
 func maxDepth(block *ast.BlockStmt, current int) int {
-	max := current
+	depth := current
 	for _, stmt := range block.List {
 		d := stmtDepth(stmt, current)
-		if d > max {
-			max = d
+		if d > depth {
+			depth = d
 		}
 	}
-	return max
+	return depth
 }
 
 func stmtDepth(stmt ast.Stmt, current int) int {
@@ -67,8 +74,10 @@ func stmtDepth(stmt ast.Stmt, current int) int {
 	case *ast.SelectStmt:
 		return maxDepth(s.Body, current+1)
 	case *ast.CaseClause:
+		// SwitchStmt already incremented depth; clauses sit at that level.
 		return clauseDepth(s.Body, current)
 	case *ast.CommClause:
+		// SelectStmt already incremented depth; clauses sit at that level.
 		return clauseDepth(s.Body, current)
 	case *ast.BlockStmt:
 		return maxDepth(s, current+1)
@@ -77,15 +86,15 @@ func stmtDepth(stmt ast.Stmt, current int) int {
 }
 
 func ifDepth(s *ast.IfStmt, current int) int {
-	max := maxDepth(s.Body, current+1)
+	depth := maxDepth(s.Body, current+1)
 	if s.Else == nil {
-		return max
+		return depth
 	}
 	d := elseDepth(s.Else, current+1)
-	if d > max {
+	if d > depth {
 		return d
 	}
-	return max
+	return depth
 }
 
 func elseDepth(stmt ast.Stmt, current int) int {
@@ -99,12 +108,12 @@ func elseDepth(stmt ast.Stmt, current int) int {
 }
 
 func clauseDepth(body []ast.Stmt, current int) int {
-	max := current + 1
+	depth := current
 	for _, st := range body {
-		d := stmtDepth(st, current+1)
-		if d > max {
-			max = d
+		d := stmtDepth(st, current)
+		if d > depth {
+			depth = d
 		}
 	}
-	return max
+	return depth
 }

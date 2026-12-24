@@ -1,13 +1,14 @@
 package nostutter
 
 import (
-	"fmt"
 	"go/ast"
 	"strings"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 )
 
+// New returns the nostutter analyzer.
 func New() *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name: "nostutter",
@@ -17,12 +18,9 @@ func New() *analysis.Analyzer {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	skipped := check.Skip(pass, false)
 	for _, f := range pass.Files {
-		name := pass.Fset.File(f.Pos()).Name()
-		if strings.Contains(name, "/go-build/") {
-			continue
-		}
-		if strings.HasSuffix(name, "_test.go") {
+		if skipped[pass.Fset.File(f.Pos())] {
 			continue
 		}
 		checkFile(pass, f)
@@ -66,9 +64,5 @@ func checkSpec(pass *analysis.Pass, spec ast.Spec, pkgName, prefix string) {
 	if suffix[0] < 'A' || suffix[0] > 'Z' {
 		return
 	}
-	msg := fmt.Sprintf(
-		"type %s stutters with package name %s; consider renaming to %s",
-		typeName, pkgName, suffix,
-	)
-	pass.Reportf(ts.Name.Pos(), "%s", msg)
+	pass.Reportf(ts.Name.Pos(), "type %s stutters with package name %s; consider renaming to %s", typeName, pkgName, suffix)
 }

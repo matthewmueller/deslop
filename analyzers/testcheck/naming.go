@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"strings"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
@@ -20,10 +21,7 @@ func NewNaming() *analysis.Analyzer {
 }
 
 func runNaming(pass *analysis.Pass) (any, error) {
-	if !hasTestFiles(pass) {
-		return nil, nil
-	}
-
+	skipped := check.SkipNonTests(pass)
 	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 
 	nodeFilter := []ast.Node{
@@ -32,14 +30,12 @@ func runNaming(pass *analysis.Pass) (any, error) {
 
 	insp.Preorder(nodeFilter, func(n ast.Node) {
 		fn := n.(*ast.FuncDecl)
-		pos := pass.Fset.Position(fn.Pos())
-		if !strings.HasSuffix(pos.Filename, "_test.go") {
+		if skipped[pass.Fset.File(fn.Pos())] {
 			return
 		}
 		if !strings.HasPrefix(fn.Name.Name, "Test") {
 			return
 		}
-		// Flag Test_Something but not TestSomething.
 		name := fn.Name.Name
 		after := strings.TrimPrefix(name, "Test")
 		if after0, ok := strings.CutPrefix(after, "_"); ok {

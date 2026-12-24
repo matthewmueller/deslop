@@ -1,15 +1,15 @@
 package complexity
 
 import (
-	"fmt"
 	"go/ast"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 )
 
 const defaultMaxNameLength = 30
 
-// NewNaming flags functions with names exceeding a length threshold.
+// NewNaming flags non-test functions with names exceeding a length threshold.
 func NewNaming() *analysis.Analyzer {
 	a := &analysis.Analyzer{
 		Name: "funcnaming",
@@ -24,19 +24,26 @@ func NewNaming() *analysis.Analyzer {
 }
 
 func runNaming(pass *analysis.Pass, maxNameLength int) (any, error) {
+	skipped := check.Skip(pass, false)
 	for _, f := range pass.Files {
-		ast.Inspect(f, func(n ast.Node) bool {
-			fn, ok := n.(*ast.FuncDecl)
-			if !ok {
-				return true
-			}
-			name := fn.Name.Name
-			if len(name) > maxNameLength {
-				msg := fmt.Sprintf("function name %q is %d characters (max %d); use a shorter name", name, len(name), maxNameLength)
-				pass.Reportf(fn.Name.Pos(), "%s", msg)
-			}
-			return false
-		})
+		if skipped[pass.Fset.File(f.Pos())] {
+			continue
+		}
+		checkNamingFile(pass, f, maxNameLength)
 	}
 	return nil, nil
+}
+
+func checkNamingFile(pass *analysis.Pass, f *ast.File, maxNameLength int) {
+	ast.Inspect(f, func(n ast.Node) bool {
+		fn, ok := n.(*ast.FuncDecl)
+		if !ok {
+			return true
+		}
+		name := fn.Name.Name
+		if len(name) > maxNameLength {
+			pass.Reportf(fn.Name.Pos(), "function name %q is %d characters (max %d); use a shorter name", name, len(name), maxNameLength)
+		}
+		return false
+	})
 }

@@ -3,9 +3,11 @@ package nonakedreturn
 import (
 	"go/ast"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 )
 
+// New returns the nonakedreturn analyzer.
 func New() *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name: "nonakedreturn",
@@ -15,20 +17,25 @@ func New() *analysis.Analyzer {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	skipped := check.Skip(pass, true)
 	for _, f := range pass.Files {
-		ast.Inspect(f, func(n ast.Node) bool {
-			fn, ok := n.(*ast.FuncDecl)
-			if !ok {
-				return true
-			}
-			if !hasNamedResults(fn) {
-				return true
-			}
-			checkBody(pass, fn.Body)
-			return true
-		})
+		if skipped[pass.Fset.File(f.Pos())] {
+			continue
+		}
+		checkFile(pass, f)
 	}
 	return nil, nil
+}
+
+func checkFile(pass *analysis.Pass, f *ast.File) {
+	ast.Inspect(f, func(n ast.Node) bool {
+		fn, ok := n.(*ast.FuncDecl)
+		if !ok || !hasNamedResults(fn) {
+			return true
+		}
+		checkBody(pass, fn.Body)
+		return true
+	})
 }
 
 func hasNamedResults(fn *ast.FuncDecl) bool {

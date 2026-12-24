@@ -22,11 +22,6 @@ func TestNaming(t *testing.T) {
 	analysistest.Run(t, testdata, complexity.NewNaming(), "naming")
 }
 
-func TestLineLength(t *testing.T) {
-	testdata := analysistest.TestData()
-	analysistest.Run(t, testdata, complexity.NewLineLength(), "linelength")
-}
-
 func TestFuncLength(t *testing.T) {
 	testdata := analysistest.TestData()
 	analysistest.Run(t, testdata, complexity.NewFuncLength(), "funclength")

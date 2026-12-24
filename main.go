@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/matthewmueller/deslop/analyzers/acronymcase"
 	"github.com/matthewmueller/deslop/analyzers/clicheck"
 	"github.com/matthewmueller/deslop/analyzers/complexity"
 	"github.com/matthewmueller/deslop/analyzers/contextfirst"
@@ -9,13 +10,15 @@ import (
 	"github.com/matthewmueller/deslop/analyzers/errwrap"
 	"github.com/matthewmueller/deslop/analyzers/lowercaseerror"
 	"github.com/matthewmueller/deslop/analyzers/muxcheck"
-	"github.com/matthewmueller/deslop/analyzers/nocommentedcode"
-	"github.com/matthewmueller/deslop/analyzers/noerrdiscard"
+	"github.com/matthewmueller/deslop/analyzers/nocontextbg"
 	"github.com/matthewmueller/deslop/analyzers/noelse"
+	"github.com/matthewmueller/deslop/analyzers/noerrdiscard"
+	"github.com/matthewmueller/deslop/analyzers/noerrorsas"
 	"github.com/matthewmueller/deslop/analyzers/nofmt"
 	"github.com/matthewmueller/deslop/analyzers/nogetter"
 	"github.com/matthewmueller/deslop/analyzers/noglobals"
 	"github.com/matthewmueller/deslop/analyzers/noinit"
+	"github.com/matthewmueller/deslop/analyzers/noiprefix"
 	"github.com/matthewmueller/deslop/analyzers/nolog"
 	"github.com/matthewmueller/deslop/analyzers/nonakedreturn"
 	"github.com/matthewmueller/deslop/analyzers/nostutter"
@@ -35,13 +38,16 @@ func main() {
 		errpath.New(),
 		noinit.New(),
 		contextfirst.New(),
+		nocontextbg.New(),
 		nonakedreturn.New(),
 		errwrap.New(),
-		nocommentedcode.New(),
+		noerrorsas.New(),
 		noelse.New(),
 		nogetter.New(),
 		lowercaseerror.New(),
 		nostutter.New(),
+		noiprefix.New(),
+		acronymcase.New(),
 		noerrdiscard.New(),
 	}
 	analyzers = append(analyzers, testcheck.New()...)

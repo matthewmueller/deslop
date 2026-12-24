@@ -1,15 +1,15 @@
 package complexity
 
 import (
-	"fmt"
 	"go/ast"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 )
 
 const defaultMaxParams = 4
 
-// NewParams flags functions with too many parameters.
+// NewParams flags functions with too many parameters (excluding context.Context).
 func NewParams() *analysis.Analyzer {
 	a := &analysis.Analyzer{
 		Name: "params",
@@ -24,26 +24,41 @@ func NewParams() *analysis.Analyzer {
 }
 
 func runParams(pass *analysis.Pass, maxParams int) (any, error) {
+	skipped := check.Skip(pass, true)
 	for _, f := range pass.Files {
-		ast.Inspect(f, func(n ast.Node) bool {
-			fn, ok := n.(*ast.FuncDecl)
-			if !ok || fn.Type.Params == nil {
-				return true
-			}
-			count := 0
-			for _, field := range fn.Type.Params.List {
-				names := len(field.Names)
-				if names == 0 {
-					names = 1
-				}
-				count += names
-			}
-			if count > maxParams {
-				msg := fmt.Sprintf("function %s has %d parameters (max %d); use an options struct instead", fn.Name.Name, count, maxParams)
-				pass.Reportf(fn.Name.Pos(), "%s", msg)
-			}
-			return false
-		})
+		if skipped[pass.Fset.File(f.Pos())] {
+			continue
+		}
+		checkParamsFile(pass, f, maxParams)
 	}
 	return nil, nil
+}
+
+func checkParamsFile(pass *analysis.Pass, f *ast.File, maxParams int) {
+	ast.Inspect(f, func(n ast.Node) bool {
+		fn, ok := n.(*ast.FuncDecl)
+		if !ok || fn.Type.Params == nil {
+			return true
+		}
+		count := countParams(pass, fn.Type.Params)
+		if count > maxParams {
+			pass.Reportf(fn.Name.Pos(), "function %s has %d parameters (max %d); use an options struct instead", fn.Name.Name, count, maxParams)
+		}
+		return false
+	})
+}
+
+func countParams(pass *analysis.Pass, params *ast.FieldList) int {
+	count := 0
+	for _, field := range params.List {
+		if t := pass.TypesInfo.TypeOf(field.Type); t != nil && t.String() == "context.Context" {
+			continue
+		}
+		names := len(field.Names)
+		if names == 0 {
+			names = 1
+		}
+		count += names
+	}
+	return count
 }

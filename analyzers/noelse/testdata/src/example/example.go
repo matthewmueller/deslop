@@ -10,7 +10,7 @@ func good(x int) string {
 func bad(x int) string {
 	if x > 0 {
 		return "positive"
-	} else { // want "avoid else blocks; use an early return or extract a separate function instead"
+	} else { // want "avoid superfluous else block"
 		return "non-positive"
 	}
 }
@@ -25,12 +25,23 @@ func goodElseIf(x int) string {
 	return "negative"
 }
 
-// Bad: else if that doesn't return.
+// Bad: else if that doesn't return after a returning if.
 func badElseIf(x int) string {
 	if x > 0 {
 		return "positive"
-	} else if x == 0 { // want "avoid else blocks; use an early return or extract a separate function instead"
+	} else if x == 0 { // want "avoid superfluous else block"
 		_ = "zero"
 	}
 	return "negative"
+}
+
+// Allowed: symmetric non-terminating if/else.
+func goodSymmetric(isHeader bool) string {
+	var tag string
+	if isHeader {
+		tag = "th"
+	} else {
+		tag = "td"
+	}
+	return tag
 }

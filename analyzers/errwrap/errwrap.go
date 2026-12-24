@@ -2,13 +2,17 @@ package errwrap
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
 	"slices"
+	"strconv"
 	"strings"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 )
 
+// New returns the errwrap analyzer.
 func New() *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name: "errwrap",
@@ -19,34 +23,40 @@ func New() *analysis.Analyzer {
 
 func run(pass *analysis.Pass) (any, error) {
 	errIface := types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
+	skipped := check.Skip(pass, true)
 
 	for _, f := range pass.Files {
-		ast.Inspect(f, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			if !isFmtErrorf(call) {
-				return true
-			}
-			if len(call.Args) < 2 {
-				return true
-			}
-			lit, ok := call.Args[0].(*ast.BasicLit)
-			if !ok {
-				return true
-			}
-			if strings.Contains(lit.Value, "%w") {
-				return true
-			}
-			if !hasErrorArg(pass, call.Args[1:], errIface) {
-				return true
-			}
-			pass.Reportf(call.Pos(), "use %%w in fmt.Errorf to wrap errors instead of %%v or %%s")
-			return true
-		})
+		if skipped[pass.Fset.File(f.Pos())] {
+			continue
+		}
+		checkFile(pass, f, errIface)
 	}
 	return nil, nil
+}
+
+func checkFile(pass *analysis.Pass, f *ast.File, errIface *types.Interface) {
+	ast.Inspect(f, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) < 2 {
+			return true
+		}
+		pkg, name, ok := check.Callee(pass, call)
+		if !ok || pkg != "fmt" || name != "Errorf" {
+			return true
+		}
+		lit, ok := call.Args[0].(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			return true
+		}
+		format, err := strconv.Unquote(lit.Value)
+		if err != nil || strings.Contains(format, "%w") {
+			return true
+		}
+		if hasErrorArg(pass, call.Args[1:], errIface) {
+			pass.Reportf(call.Pos(), "use %%w in fmt.Errorf to wrap errors instead of %%v or %%s")
+		}
+		return true
+	})
 }
 
 func hasErrorArg(pass *analysis.Pass, args []ast.Expr, errIface *types.Interface) bool {
@@ -57,16 +67,4 @@ func hasErrorArg(pass *analysis.Pass, args []ast.Expr, errIface *types.Interface
 		}
 		return types.Implements(t, errIface)
 	})
-}
-
-func isFmtErrorf(call *ast.CallExpr) bool {
-	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	ident, ok := sel.X.(*ast.Ident)
-	if !ok {
-		return false
-	}
-	return ident.Name == "fmt" && sel.Sel.Name == "Errorf"
 }

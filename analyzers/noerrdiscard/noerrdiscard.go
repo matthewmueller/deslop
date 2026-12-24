@@ -4,11 +4,12 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"strings"
 
+	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
 )
 
+// New returns the noerrdiscard analyzer.
 func New() *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name: "noerrdiscard",
@@ -18,28 +19,29 @@ func New() *analysis.Analyzer {
 }
 
 func run(pass *analysis.Pass) (any, error) {
+	skipped := check.Skip(pass, false)
 	for _, f := range pass.Files {
-		name := pass.Fset.File(f.Pos()).Name()
-		if strings.Contains(name, "/go-build/") {
+		if skipped[pass.Fset.File(f.Pos())] {
 			continue
 		}
-		if strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		reported := map[*ast.AssignStmt]bool{}
-		ast.Inspect(f, func(n ast.Node) bool {
-			switch node := n.(type) {
-			case *ast.IfStmt:
-				checkIfInit(pass, node, reported)
-			case *ast.AssignStmt:
-				if !reported[node] {
-					checkAssign(pass, node)
-				}
-			}
-			return true
-		})
+		checkFile(pass, f)
 	}
 	return nil, nil
+}
+
+func checkFile(pass *analysis.Pass, f *ast.File) {
+	reported := map[*ast.AssignStmt]bool{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.IfStmt:
+			checkIfInit(pass, node, reported)
+		case *ast.AssignStmt:
+			if !reported[node] {
+				checkAssign(pass, node)
+			}
+		}
+		return true
+	})
 }
 
 func checkAssign(pass *analysis.Pass, assign *ast.AssignStmt) {
@@ -68,7 +70,7 @@ func isDiscardingError(pass *analysis.Pass, assign *ast.AssignStmt) bool {
 	if len(assign.Rhs) != 1 {
 		return false
 	}
-	if !isCallExpr(assign.Rhs[0]) {
+	if _, ok := assign.Rhs[0].(*ast.CallExpr); !ok {
 		return false
 	}
 	// Last LHS must be blank identifier.
@@ -77,7 +79,6 @@ func isDiscardingError(pass *analysis.Pass, assign *ast.AssignStmt) bool {
 	if !ok || ident.Name != "_" {
 		return false
 	}
-	// Check if the discarded value is actually an error type.
 	return lastReturnIsError(pass, assign.Rhs[0])
 }
 
@@ -86,31 +87,13 @@ func lastReturnIsError(pass *analysis.Pass, expr ast.Expr) bool {
 	if typ == nil {
 		return false
 	}
-	// Single return value.
-	if isErrorType(typ) {
+	errIface := types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
+	if types.Implements(typ, errIface) {
 		return true
 	}
-	// Multi-return: check the last element of the tuple.
 	tuple, ok := typ.(*types.Tuple)
-	if !ok {
+	if !ok || tuple.Len() == 0 {
 		return false
 	}
-	if tuple.Len() == 0 {
-		return false
-	}
-	lastType := tuple.At(tuple.Len() - 1).Type()
-	return isErrorType(lastType)
-}
-
-func isErrorType(t types.Type) bool {
-	return types.Implements(t, errorInterface())
-}
-
-func errorInterface() *types.Interface {
-	return types.Universe.Lookup("error").Type().Underlying().(*types.Interface)
-}
-
-func isCallExpr(expr ast.Expr) bool {
-	_, ok := expr.(*ast.CallExpr)
-	return ok
+	return types.Implements(tuple.At(tuple.Len()-1).Type(), errIface)
 }
