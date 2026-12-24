@@ -1,3 +1,7 @@
+# 0.0.10 / 2026-12-24
+
+- fix: upgrade to Go 1.27 and `golang.org/x/tools` `v0.54.0` so `deslop` works on Go 1.27 modules
+- add: build cross-platform release tarballs and publish binaries via `matthewmueller/bins`
 
 # 0.0.9 / 2026-07-12
 
