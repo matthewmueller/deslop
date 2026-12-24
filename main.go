@@ -10,6 +10,7 @@ import (
 	"github.com/matthewmueller/deslop/analyzers/errwrap"
 	"github.com/matthewmueller/deslop/analyzers/lowercaseerror"
 	"github.com/matthewmueller/deslop/analyzers/muxcheck"
+	"github.com/matthewmueller/deslop/analyzers/nocommentedcode"
 	"github.com/matthewmueller/deslop/analyzers/nocontextbg"
 	"github.com/matthewmueller/deslop/analyzers/noelse"
 	"github.com/matthewmueller/deslop/analyzers/noerrdiscard"
@@ -42,6 +43,7 @@ func main() {
 		nonakedreturn.New(),
 		errwrap.New(),
 		noerrorsas.New(),
+		nocommentedcode.New(),
 		noelse.New(),
 		nogetter.New(),
 		lowercaseerror.New(),

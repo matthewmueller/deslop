@@ -28,11 +28,11 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 
 | Analyzer | Flags | Suggests |
 |----------|-------|----------|
-| `envcheck` | `os.Getenv`, `os.LookupEnv` (skips `internal/env`, `scripts/`, tests) | `internal/env` with `caarlos0/env/v11` |
-| `clicheck` | `os.Args` (outside `main`), `flag`, `pflag`, `cobra`, `urfave/cli` (skips `internal/cli`, `scripts/`, tests) | `internal/cli` with `livebud/cli` |
+| `envcheck` | `os.Getenv`, `os.LookupEnv` (skips `internal/env`, tests) | `internal/env` with `caarlos0/env/v11` |
+| `clicheck` | `os.Args` (outside `main`), `flag`, `pflag`, `cobra`, `urfave/cli` (skips `internal/cli`, tests) | `internal/cli` with `livebud/cli` |
 | `muxcheck` | `http.NewServeMux`, `gorilla/mux`, `httprouter`, `chi`, `gin`, `echo` | `livebud/mux` |
-| `nolog` | stdlib `log` package (skips `scripts/`, tests) | `log/slog` + `matthewmueller/logs` |
-| `nofmt` | `fmt.Print`, `fmt.Printf`, `fmt.Println` (skips `scripts/`, tests) | structured logging or an explicit `io.Writer` |
+| `nolog` | stdlib `log` package (skips tests) | `log/slog` + `matthewmueller/logs` |
+| `nofmt` | `fmt.Print`, `fmt.Printf`, `fmt.Println` (skips tests) | structured logging or an explicit `io.Writer` |
 
 ### Test style
 
@@ -58,7 +58,8 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 
 | Analyzer | Flags |
 |----------|-------|
-| `noelse` | Superfluous `else` blocks after a returning/breaking `if` (allows terminating `else if`) |
+| `noelse` | Superfluous `else` after a returning/breaking `if`, and long non-returning `else` blocks (> 3 statements) |
+| `nocommentedcode` | Commented-out Go code (`:=` assignments and `ident.Method(` calls) |
 | `noglobals` | Exported package-level `var` (allows `error` sentinels, `//go:embed`, `_`, unexported) |
 | `nogetter` | Methods and interface methods named `GetX` (escape hatch: `// implements`) |
 | `noinit` | `init()` functions |
@@ -67,7 +68,7 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 | `noiprefix` | Interface names prefixed with `I` (e.g. `IStore`) |
 | `acronymcase` | All-caps acronyms in declarations (`UserID` → `UserId`, `BaseURL` → `BaseUrl`) |
 | `contextfirst` | Exported functions/methods where `context.Context` is not the first parameter |
-| `nocontextbg` | `context.Background()`/`TODO()` outside `main`, `internal/cli`, `scripts/`, tests |
+| `nocontextbg` | `context.Background()`/`TODO()` outside `main`, `internal/cli`, tests |
 
 ### Complexity
 
@@ -75,5 +76,5 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 |----------|---------|------|
 | `nesting` | Max depth 3 | `-nesting.max` |
 | `params` | Max 4 parameters (excluding `context.Context`) | `-params.max` |
-| `funcnaming` | Max 30 character function name (skips tests) | `-funcnaming.max` |
+| `funcnaming` | Max 30 chars (45 for `Test*`) | `-funcnaming.max`, `-funcnaming.testmax` |
 | `funclength` | Max 500 lines per function | `-funclength.max` |

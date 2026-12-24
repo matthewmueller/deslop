@@ -96,8 +96,3 @@ func InPkg(pkgPath, subpkg string) bool {
 		strings.HasPrefix(pkgPath, subpkg+"/") ||
 		strings.Contains(pkgPath, "/"+subpkg+"/")
 }
-
-// InScripts reports whether pkgPath is under a scripts/ directory.
-func InScripts(pkgPath string) bool {
-	return InPkg(pkgPath, "scripts")
-}

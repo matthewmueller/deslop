@@ -40,7 +40,7 @@ func isFlaggedImport(path string) bool {
 }
 
 func run(pass *analysis.Pass, includeTests bool) (any, error) {
-	if check.InPkg(pass.Pkg.Path(), "internal/cli") || check.InScripts(pass.Pkg.Path()) {
+	if check.InPkg(pass.Pkg.Path(), "internal/cli") {
 		return nil, nil
 	}
 

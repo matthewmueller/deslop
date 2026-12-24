@@ -20,9 +20,7 @@ func New() *analysis.Analyzer {
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	if pass.Pkg.Name() == "main" ||
-		check.InPkg(pass.Pkg.Path(), "internal/cli") ||
-		check.InScripts(pass.Pkg.Path()) {
+	if pass.Pkg.Name() == "main" || check.InPkg(pass.Pkg.Path(), "internal/cli") {
 		return nil, nil
 	}
 

@@ -7,11 +7,13 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
+const maxElseStmts = 3
+
 // New returns the noelse analyzer.
 func New() *analysis.Analyzer {
 	return &analysis.Analyzer{
 		Name: "noelse",
-		Doc:  "reports superfluous else blocks after an if block that returns, breaks, or continues",
+		Doc:  "reports superfluous else blocks and long non-returning else blocks",
 		Run:  run,
 	}
 }
@@ -33,17 +35,24 @@ func checkFile(pass *analysis.Pass, f *ast.File) {
 		if !ok || ifStmt.Else == nil {
 			return true
 		}
-		// Only flag superfluous else when the if body exits early.
-		if !bodyTerminates(ifStmt.Body) {
-			return true
-		}
-		// Allow "else if" chains that also terminate.
-		if elseIf, ok := ifStmt.Else.(*ast.IfStmt); ok && bodyTerminates(elseIf.Body) {
-			return true
-		}
-		pass.Reportf(ifStmt.Else.Pos(), "avoid superfluous else block; drop the else and unindent")
+		checkElse(pass, ifStmt)
 		return true
 	})
+}
+
+func checkElse(pass *analysis.Pass, ifStmt *ast.IfStmt) {
+	if bodyTerminates(ifStmt.Body) {
+		// Allow "else if" chains that also terminate.
+		if elseIf, ok := ifStmt.Else.(*ast.IfStmt); ok && bodyTerminates(elseIf.Body) {
+			return
+		}
+		pass.Reportf(ifStmt.Else.Pos(), "avoid superfluous else block; drop the else and unindent")
+		return
+	}
+	block, ok := ifStmt.Else.(*ast.BlockStmt)
+	if ok && len(block.List) > maxElseStmts {
+		pass.Reportf(ifStmt.Else.Pos(), "avoid long else blocks (%d statements, max %d); use an early return or extract a helper", len(block.List), maxElseStmts)
+	}
 }
 
 func bodyTerminates(body *ast.BlockStmt) bool {

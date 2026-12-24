@@ -27,7 +27,7 @@ func New() *analysis.Analyzer {
 }
 
 func run(pass *analysis.Pass, includeTests bool) (any, error) {
-	if check.InPkg(pass.Pkg.Path(), "internal/env") || check.InScripts(pass.Pkg.Path()) {
+	if check.InPkg(pass.Pkg.Path(), "internal/env") {
 		return nil, nil
 	}
 

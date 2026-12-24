@@ -20,10 +20,6 @@ func New() *analysis.Analyzer {
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	if check.InScripts(pass.Pkg.Path()) {
-		return nil, nil
-	}
-
 	skipped := check.Skip(pass, false)
 	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 

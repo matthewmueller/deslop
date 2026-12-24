@@ -35,7 +35,7 @@ func badElseIf(x int) string {
 	return "negative"
 }
 
-// Allowed: symmetric non-terminating if/else.
+// Allowed: short symmetric non-terminating if/else.
 func goodSymmetric(isHeader bool) string {
 	var tag string
 	if isHeader {
@@ -44,4 +44,18 @@ func goodSymmetric(isHeader bool) string {
 		tag = "td"
 	}
 	return tag
+}
+
+// Bad: long non-returning else block (> 3 statements).
+func badLongElse(flag bool) int {
+	x := 0
+	if flag {
+		x = 1
+	} else { // want `avoid long else blocks \(4 statements, max 3\)`
+		x = 2
+		x++
+		x *= 2
+		x -= 1
+	}
+	return x
 }
