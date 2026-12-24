@@ -1,10 +1,10 @@
 module github.com/matthewmueller/deslop
 
-go 1.25.5
+go 1.27.0
 
 require (
 	github.com/livebud/cli v0.0.29
-	golang.org/x/tools v0.48.0
+	golang.org/x/tools v0.54.0
 )
 
 require (
@@ -13,7 +13,7 @@ require (
 	github.com/hexops/valast v1.5.0 // indirect
 	github.com/kballard/go-shellquote v0.0.0-20180428030007-95032a82bc51 // indirect
 	github.com/sergi/go-diff v1.4.0 // indirect
-	golang.org/x/mod v0.38.0 // indirect
-	golang.org/x/sync v0.22.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
 	mvdan.cc/gofumpt v0.9.2 // indirect
 )

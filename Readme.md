@@ -5,6 +5,12 @@ A standalone Go linter that enforces opinionated code style and guides LLMs towa
 ## Install
 
 ```sh
+curl -fsSL https://raw.githubusercontent.com/matthewmueller/bins/main/install.sh | sh -s deslop
+```
+
+Or from source:
+
+```sh
 go install github.com/matthewmueller/deslop@latest
 ```
 
