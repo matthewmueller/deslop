@@ -16,6 +16,31 @@ func badMissingHelper(t testing.TB) { // want `test helper badMissingHelper shou
 	t.Fatal("missing helper")
 }
 
+func usesRun(t *testing.T, name string) {
+	t.Helper()
+	t.Run(name, func(t *testing.T) {
+		t.Helper()
+	})
+}
+
+func usesRunMissingHelper(t *testing.T, name string) { // want `test helper usesRunMissingHelper should call t\.Helper\(\)`
+	t.Run(name, func(t *testing.T) {
+		t.Helper()
+	})
+}
+
+func usesBenchLoop(b *testing.B) {
+	b.Helper()
+	b.ReportAllocs()
+	for b.Loop() {
+	}
+}
+
+func callsConcrete(t *testing.T) {
+	t.Helper()
+	usesRun(t, "nested")
+}
+
 func notATestingHelper(x int) int {
 	return x + 1
 }
@@ -24,5 +49,12 @@ func TestEntrypoint(t *testing.T) {
 	goodHelper(t)
 	badConcrete(t)
 	badMissingHelper(t)
+	usesRun(t, "sub")
+	usesRunMissingHelper(t, "sub2")
+	callsConcrete(t)
 	_ = notATestingHelper(1)
+}
+
+func BenchmarkEntrypoint(b *testing.B) {
+	usesBenchLoop(b)
 }

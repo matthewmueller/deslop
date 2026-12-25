@@ -6,6 +6,7 @@ import (
 	"github.com/matthewmueller/deslop/analyzers/complexity"
 	"github.com/matthewmueller/deslop/analyzers/contextfirst"
 	"github.com/matthewmueller/deslop/analyzers/envcheck"
+	"github.com/matthewmueller/deslop/analyzers/errorsis"
 	"github.com/matthewmueller/deslop/analyzers/errpath"
 	"github.com/matthewmueller/deslop/analyzers/errwrap"
 	"github.com/matthewmueller/deslop/analyzers/lowercaseerror"
@@ -23,6 +24,7 @@ import (
 	"github.com/matthewmueller/deslop/analyzers/nolog"
 	"github.com/matthewmueller/deslop/analyzers/nonakedreturn"
 	"github.com/matthewmueller/deslop/analyzers/nostutter"
+	"github.com/matthewmueller/deslop/analyzers/recvname"
 	"github.com/matthewmueller/deslop/analyzers/structfield"
 	"github.com/matthewmueller/deslop/analyzers/testcheck"
 	"golang.org/x/tools/go/analysis"
@@ -43,6 +45,7 @@ func main() {
 		nocontextbg.New(),
 		nonakedreturn.New(),
 		errwrap.New(),
+		errorsis.New(),
 		noerrorsas.New(),
 		nocommentedcode.New(),
 		noelse.New(),
@@ -51,6 +54,7 @@ func main() {
 		nostutter.New(),
 		noiprefix.New(),
 		acronymcase.New(),
+		recvname.New(),
 		structfield.New(),
 		noerrdiscard.New(),
 	}

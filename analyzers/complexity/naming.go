@@ -53,7 +53,7 @@ func checkNamingFile(pass *analysis.Pass, f *ast.File, maxLen, testLimit int) {
 		}
 		name := fn.Name.Name
 		limit := maxLen
-		if strings.HasPrefix(name, "Test") {
+		if fn.Recv == nil && isTestFunc(name) {
 			limit = testLimit
 		}
 		if len(name) > limit {
@@ -61,4 +61,11 @@ func checkNamingFile(pass *analysis.Pass, f *ast.File, maxLen, testLimit int) {
 		}
 		return false
 	})
+}
+
+func isTestFunc(name string) bool {
+	return strings.HasPrefix(name, "Test") ||
+		strings.HasPrefix(name, "Benchmark") ||
+		strings.HasPrefix(name, "Fuzz") ||
+		strings.HasPrefix(name, "Example")
 }

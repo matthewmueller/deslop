@@ -19,12 +19,20 @@ func New() *analysis.Analyzer {
 	}
 }
 
-// Acronyms that should be cased like ordinary words (e.g. Url, Id, Http, Mcp).
-// Deliberately excludes established short forms like CLI, FS, DB, OS, IO, EOF.
-var acronyms = []string{
-	"HTTPS", "HTTP", "GRPC", "JSON", "HTML", "UUID",
-	"URL", "URI", "SQL", "CSS", "XML", "API", "MCP",
-	"TCP", "UDP", "TLS", "SSH", "JWT", "RPC", "ID",
+// Established short acronyms allowed in all caps.
+var allowedAcronyms = map[string]bool{
+	"CLI": true,
+	"FS":  true,
+	"DB":  true,
+	"OS":  true,
+	"IO":  true,
+	"EOF": true,
+	"OK":  true,
+}
+
+// Brand/compound names whose casing intentionally mixes an acronym with a suffix.
+var allowedCompounds = []string{
+	"SQLite",
 }
 
 func run(pass *analysis.Pass) (any, error) {
@@ -114,62 +122,66 @@ func checkIdent(pass *analysis.Pass, ident *ast.Ident) {
 }
 
 func suggestFix(name string) (string, bool) {
-	result := name
+	runes := []rune(name)
+	var out strings.Builder
+	out.Grow(len(name))
 	changed := false
-	for _, acr := range acronyms {
-		fixed, ok := replaceAcronym(result, acr)
-		if ok {
-			result = fixed
-			changed = true
-		}
-	}
-	return result, changed
-}
-
-func replaceAcronym(name, acr string) (string, bool) {
-	word := acr[:1] + strings.ToLower(acr[1:])
-	out := name
-	changed := false
-	start := 0
-	for {
-		idx := strings.Index(out[start:], acr)
-		if idx < 0 {
-			break
-		}
-		i := start + idx
-		end := i + len(acr)
-		if isWordBoundary(out, i, end) {
-			rep := word
-			if i == 0 && !ast.IsExported(out) {
-				rep = strings.ToLower(acr)
-			}
-			out = out[:i] + rep + out[end:]
-			changed = true
-			start = i + len(rep)
+	i := 0
+	for i < len(runes) {
+		if !isAsciiUpper(runes[i]) {
+			out.WriteRune(runes[i])
+			i++
 			continue
 		}
-		start = i + 1
+		end := i
+		for end < len(runes) && isAsciiUpper(runes[end]) {
+			end++
+		}
+		acrEnd := acronymEnd(runes, i, end)
+		if acrEnd-i < 2 {
+			out.WriteString(string(runes[i:end]))
+			i = end
+			continue
+		}
+		acr := string(runes[i:acrEnd])
+		if allowedAcronyms[acr] || isAllowedCompound(string(runes[i:])) {
+			out.WriteString(string(runes[i:end]))
+			i = end
+			continue
+		}
+		out.WriteRune(runes[i])
+		out.WriteString(strings.ToLower(acr[1:]))
+		out.WriteString(string(runes[acrEnd:end]))
+		changed = true
+		i = end
 	}
-	return out, changed
+	return out.String(), changed
 }
 
-func isWordBoundary(s string, start, end int) bool {
-	if start > 0 {
-		prev := rune(s[start-1])
-		if prev != '_' && !unicode.IsLower(prev) && !unicode.IsDigit(prev) {
-			return false
+func acronymEnd(runes []rune, start, end int) int {
+	if end-start < 2 {
+		return start
+	}
+	if end == len(runes) || runes[end] == '_' || unicode.IsDigit(runes[end]) {
+		return end
+	}
+	// Pluralized acronyms like UserIDs or URLsMap.
+	if runes[end] == 's' && (end+1 == len(runes) || runes[end+1] == '_' || isAsciiUpper(runes[end+1]) || unicode.IsDigit(runes[end+1])) {
+		return end
+	}
+	// Lowercase letter follows: last uppercase letter starts the next word (e.g. MCPServer -> MCP + Server).
+	return end - 1
+}
+
+func isAsciiUpper(r rune) bool {
+	return r >= 'A' && r <= 'Z'
+}
+
+func isAllowedCompound(s string) bool {
+	for _, prefix := range allowedCompounds {
+		if strings.HasPrefix(s, prefix) {
+			return true
 		}
-	}
-	if end == len(s) {
-		return true
-	}
-	next := rune(s[end])
-	if next == '_' || unicode.IsUpper(next) || unicode.IsDigit(next) {
-		return true
-	}
-	// Allow pluralized acronyms like UserIDs -> UserIds or URLs -> Urls.
-	if next == 's' && (end+1 == len(s) || unicode.IsUpper(rune(s[end+1])) || s[end+1] == '_') {
-		return true
 	}
 	return false
 }

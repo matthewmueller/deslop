@@ -50,7 +50,8 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 |----------|-------|
 | `errpath` | `if err == nil` (escape hatch: `nil == err`) |
 | `errwrap` | `fmt.Errorf` passing an error without `%w` |
-| `noerrorsas` | `errors.As` — use `errors.AsType[T](err)` instead |
+| `errorsis` | Direct `==`/`!=` comparisons between errors — use `errors.Is` instead |
+| `noerrorsas` | `errors.As` and error type assertions — use `errors.AsType[T](err)` instead |
 | `lowercaseerror` | `fmt.Errorf`/`errors.New` starting with an uppercase letter |
 | `noerrdiscard` | Discarding errors via `_` assignment |
 
@@ -66,7 +67,8 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 | `nonakedreturn` | Bare `return` in named-return functions |
 | `nostutter` | Exported type names that repeat the package name (allows exact match like `user.User`) |
 | `noiprefix` | Interface names prefixed with `I` (e.g. `IStore`) |
-| `acronymcase` | All-caps acronyms in declarations (`UserID` → `UserId`, `BaseURL` → `BaseUrl`) |
+| `acronymcase` | All-caps acronyms in declarations (`UserID` → `UserId`, `SSEStream` → `SseStream`; allows `CLI`, `FS`, `DB`, `OS`, `IO`, `EOF`, `OK`) |
+| `recvname` | Method receivers longer than 2 characters or generic names (`self`, `this`, `me`) |
 | `structfield` | Struct declarations with multiple fields on one line (`Username, Password string`) |
 | `contextfirst` | Exported functions/methods where `context.Context` is not the first parameter |
 | `nocontextbg` | `context.Background()`/`TODO()` outside `main`, `internal/cli`, tests |
@@ -77,5 +79,5 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 |----------|---------|------|
 | `nesting` | Max depth 3 | `-nesting.max` |
 | `params` | Max 4 parameters (excluding `context.Context`, `testing.TB`, and `New`/`Load`/`Open`/`Dial` constructors) | `-params.max` |
-| `funcnaming` | Max 30 chars (45 for `Test*`) | `-funcnaming.max`, `-funcnaming.testmax` |
+| `funcnaming` | Max 30 chars (45 for `Test*`/`Benchmark*`/`Fuzz*`/`Example*`) | `-funcnaming.max`, `-funcnaming.testmax` |
 | `funclength` | Max 500 lines per function | `-funclength.max` |
