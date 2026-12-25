@@ -1,3 +1,13 @@
+# 0.3.0 / 2026-12-25
+
+- add: `structfield` analyzer flagging multi-name struct field declarations on one line (`Username, Password string`)
+- fix: auto-detect compile-time interface assertions (`var _ Interface = (*T)(nil)`) in `nogetter` and `acronymcase`
+- fix: skip `internal/cli` subcommand handlers matching their input struct (`func (c *CLI) GetProject(ctx, in *GetProject)`) in `nogetter`
+- fix: skip test-support files importing `"testing"` (like `internal/brainstest`) alongside `*_test.go`
+- fix: allow `flag.Bool("update", ...)` / `flag.BoolVar(..., "update", ...)` golden-test flags in `clicheck`
+- fix: exclude `testing.TB` (and `*testing.T`/`B`/`F`) from parameter counts and skip `Dial`/`Open` constructors in `params`
+- fix: avoid flagging English comments mentioning calls like `// t.Context() is already canceled` in `nocommentedcode`
+
 # 0.2.2 / 2026-12-25
 
 - fix: allow short `else if` blocks that keep an `if`-init variable scoped to one block in `noelse`
