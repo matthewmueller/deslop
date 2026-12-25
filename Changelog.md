@@ -1,3 +1,8 @@
+# 0.5.0 / 2026-12-25
+
+- add: minimal CLI (`deslop [packages...]`, `-v`/`--version`, `--list`, `--only`, `--skip`, `--json`) using `github.com/livebud/cli` and `golang.org/x/tools/go/analysis/checker`, keeping `go vet -vettool` support via `unitchecker`
+- change: include `[analyzer]` name and relative file paths in diagnostic output, deduplicated across test/non-test package variants
+
 # 0.4.0 / 2026-12-25
 
 - add: `errorsis` analyzer flagging direct `==`/`!=` comparisons between errors in favor of `errors.Is`
