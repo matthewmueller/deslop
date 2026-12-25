@@ -1,3 +1,9 @@
+# 0.2.2 / 2026-12-25
+
+- fix: allow short `else if` blocks that keep an `if`-init variable scoped to one block in `noelse`
+- fix: avoid flagging ranges over inline JSON response struct fields (e.g. `events.Data`) as table-driven tests in `notabletest`
+- fix: skip `New`/`Load` dependency-injection constructors in `params`
+
 # 0.2.1 / 2026-12-24
 
 - add: restore `nocommentedcode` for unambiguous Go code comments (`:=` assignments and `ident.Method(` calls, without English keyword heuristics)
