@@ -23,6 +23,7 @@ import (
 	"github.com/matthewmueller/deslop/analyzers/nolog"
 	"github.com/matthewmueller/deslop/analyzers/nonakedreturn"
 	"github.com/matthewmueller/deslop/analyzers/nostutter"
+	"github.com/matthewmueller/deslop/analyzers/structfield"
 	"github.com/matthewmueller/deslop/analyzers/testcheck"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/multichecker"
@@ -50,6 +51,7 @@ func main() {
 		nostutter.New(),
 		noiprefix.New(),
 		acronymcase.New(),
+		structfield.New(),
 		noerrdiscard.New(),
 	}
 	analyzers = append(analyzers, testcheck.New()...)

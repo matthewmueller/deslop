@@ -56,7 +56,7 @@ func checkParamsFile(pass *analysis.Pass, f *ast.File, maxParams int) {
 }
 
 func isConstructor(name string) bool {
-	for _, prefix := range []string{"New", "Load"} {
+	for _, prefix := range []string{"New", "Load", "Open", "Dial"} {
 		rest, ok := strings.CutPrefix(name, prefix)
 		if !ok {
 			continue
@@ -71,7 +71,7 @@ func isConstructor(name string) bool {
 func countParams(pass *analysis.Pass, params *ast.FieldList) int {
 	count := 0
 	for _, field := range params.List {
-		if t := pass.TypesInfo.TypeOf(field.Type); t != nil && t.String() == "context.Context" {
+		if isIgnoredParamType(pass, field.Type) {
 			continue
 		}
 		names := len(field.Names)
@@ -81,4 +81,16 @@ func countParams(pass *analysis.Pass, params *ast.FieldList) int {
 		count += names
 	}
 	return count
+}
+
+func isIgnoredParamType(pass *analysis.Pass, expr ast.Expr) bool {
+	t := pass.TypesInfo.TypeOf(expr)
+	if t == nil {
+		return false
+	}
+	switch t.String() {
+	case "context.Context", "testing.TB", "*testing.T", "*testing.B", "*testing.F":
+		return true
+	}
+	return false
 }

@@ -61,12 +61,13 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 | `noelse` | Superfluous `else` after a returning/breaking `if` (allows terminating or scoped `if-init` `else if`) and long non-returning `else` blocks (> 3 statements) |
 | `nocommentedcode` | Commented-out Go code (`:=` assignments and `ident.Method(` calls) |
 | `noglobals` | Exported package-level `var` (allows `error` sentinels, `//go:embed`, `_`, unexported) |
-| `nogetter` | Methods and interface methods named `GetX` (escape hatch: `// implements`) |
+| `nogetter` | Methods and interface methods named `GetX` (allows `var _ Interface = (*T)(nil)`, `internal/cli` command handlers, and `// implements`) |
 | `noinit` | `init()` functions |
 | `nonakedreturn` | Bare `return` in named-return functions |
 | `nostutter` | Exported type names that repeat the package name (allows exact match like `user.User`) |
 | `noiprefix` | Interface names prefixed with `I` (e.g. `IStore`) |
 | `acronymcase` | All-caps acronyms in declarations (`UserID` → `UserId`, `BaseURL` → `BaseUrl`) |
+| `structfield` | Struct declarations with multiple fields on one line (`Username, Password string`) |
 | `contextfirst` | Exported functions/methods where `context.Context` is not the first parameter |
 | `nocontextbg` | `context.Background()`/`TODO()` outside `main`, `internal/cli`, tests |
 
@@ -75,6 +76,6 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 | Analyzer | Default | Flag |
 |----------|---------|------|
 | `nesting` | Max depth 3 | `-nesting.max` |
-| `params` | Max 4 parameters (excluding `context.Context` and `New`/`Load` constructors) | `-params.max` |
+| `params` | Max 4 parameters (excluding `context.Context`, `testing.TB`, and `New`/`Load`/`Open`/`Dial` constructors) | `-params.max` |
 | `funcnaming` | Max 30 chars (45 for `Test*`) | `-funcnaming.max`, `-funcnaming.testmax` |
 | `funclength` | Max 500 lines per function | `-funclength.max` |

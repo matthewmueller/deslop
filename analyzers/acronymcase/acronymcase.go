@@ -2,6 +2,7 @@ package acronymcase
 
 import (
 	"go/ast"
+	"go/types"
 	"strings"
 	"unicode"
 
@@ -32,28 +33,32 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 
 	skipped := check.Skip(pass, true)
+	ifaceMethods := check.InterfaceMethods(pass)
 	for _, f := range pass.Files {
 		if skipped[pass.Fset.File(f.Pos())] {
 			continue
 		}
-		checkFile(pass, f)
+		checkFile(pass, f, ifaceMethods)
 	}
 	return nil, nil
 }
 
-func checkFile(pass *analysis.Pass, f *ast.File) {
+func checkFile(pass *analysis.Pass, f *ast.File, ifaceMethods map[types.Type]map[string]bool) {
 	for _, decl := range f.Decls {
 		switch d := decl.(type) {
 		case *ast.FuncDecl:
-			checkFunc(pass, d)
+			checkFunc(pass, d, ifaceMethods)
 		case *ast.GenDecl:
 			checkGenDecl(pass, d)
 		}
 	}
 }
 
-func checkFunc(pass *analysis.Pass, fn *ast.FuncDecl) {
+func checkFunc(pass *analysis.Pass, fn *ast.FuncDecl, ifaceMethods map[types.Type]map[string]bool) {
 	if isStdlibMethod(fn.Name.Name) || hasImplementsComment(fn.Doc) {
+		return
+	}
+	if recv := check.ReceiverType(pass, fn); recv != nil && ifaceMethods[recv][fn.Name.Name] {
 		return
 	}
 	checkIdent(pass, fn.Name)

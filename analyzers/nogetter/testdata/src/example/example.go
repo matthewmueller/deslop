@@ -1,5 +1,7 @@
 package example
 
+import "ext"
+
 type User struct {
 	name  string
 	bytes []byte
@@ -28,4 +30,13 @@ func (u *User) Name() string {
 // GetID implements SomeInterface.
 func (u *User) GetID() string {
 	return "123"
+}
+
+type externalUserImpl struct{}
+
+var _ ext.User = (*externalUserImpl)(nil)
+
+// Allowed automatically via compile-time interface assertion above.
+func (e *externalUserImpl) GetEmail() string {
+	return "a@b.com"
 }

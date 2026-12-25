@@ -123,18 +123,23 @@ func startsWithIdentDot(text string) bool {
 		return false
 	}
 	dotIdx := strings.IndexByte(text, '.')
-	if dotIdx < 1 {
-		return false
-	}
-	if !isIdent(text[:dotIdx]) {
+	if dotIdx < 1 || !isIdent(text[:dotIdx]) {
 		return false
 	}
 	rest := text[dotIdx+1:]
 	parenIdx := strings.IndexByte(rest, '(')
-	if parenIdx < 1 {
+	if parenIdx < 1 || !isIdent(rest[:parenIdx]) {
 		return false
 	}
-	return isIdent(rest[:parenIdx])
+	// If English prose follows the closing paren (e.g. "t.Context() is already canceled"),
+	// it is a comment mentioning a symbol, not commented-out code.
+	if closeIdx := strings.IndexByte(rest[parenIdx+1:], ')'); closeIdx >= 0 {
+		after := strings.TrimSpace(rest[parenIdx+1+closeIdx+1:])
+		if len(after) > 0 && unicode.IsLetter(rune(after[0])) {
+			return false
+		}
+	}
+	return true
 }
 
 func isIdent(s string) bool {
