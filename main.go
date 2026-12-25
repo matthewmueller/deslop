@@ -1,6 +1,11 @@
 package main
 
 import (
+	"context"
+	"os"
+	"runtime/debug"
+	"strings"
+
 	"github.com/matthewmueller/deslop/analyzers/acronymcase"
 	"github.com/matthewmueller/deslop/analyzers/clicheck"
 	"github.com/matthewmueller/deslop/analyzers/complexity"
@@ -27,11 +32,29 @@ import (
 	"github.com/matthewmueller/deslop/analyzers/recvname"
 	"github.com/matthewmueller/deslop/analyzers/structfield"
 	"github.com/matthewmueller/deslop/analyzers/testcheck"
+	"github.com/matthewmueller/deslop/internal/cli"
 	"golang.org/x/tools/go/analysis"
-	"golang.org/x/tools/go/analysis/multichecker"
+	"golang.org/x/tools/go/analysis/unitchecker"
 )
 
+var version = ""
+
 func main() {
+	analyzers := allAnalyzers()
+	if isVetTool(os.Args[1:]) {
+		unitchecker.Main(analyzers...)
+		return
+	}
+	c := &cli.CLI{
+		Version:   resolveVersion(),
+		Analyzers: analyzers,
+		Stdout:    os.Stdout,
+		Stderr:    os.Stderr,
+	}
+	os.Exit(c.Run(context.Background(), os.Args[1:]))
+}
+
+func allAnalyzers() []*analysis.Analyzer {
 	analyzers := []*analysis.Analyzer{
 		nofmt.New(),
 		envcheck.New(),
@@ -60,5 +83,24 @@ func main() {
 	}
 	analyzers = append(analyzers, testcheck.New()...)
 	analyzers = append(analyzers, complexity.New()...)
-	multichecker.Main(analyzers...)
+	return analyzers
+}
+
+func isVetTool(args []string) bool {
+	for _, arg := range args {
+		if arg == "-flags" || arg == "-V=full" || strings.HasSuffix(arg, ".cfg") {
+			return true
+		}
+	}
+	return false
+}
+
+func resolveVersion() string {
+	if version != "" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return "dev"
 }

@@ -1,5 +1,5 @@
 DIST_VERSION := v$(shell awk '/^\# [0-9]+\.[0-9]+\.[0-9]+/ {print $$2; exit}' Changelog.md)
-DIST_GOFLAGS := --trimpath --ldflags="-s -w"
+DIST_GOFLAGS := --trimpath --ldflags="-s -w -X main.version=$(DIST_VERSION)"
 
 build-dist: VERSION := $(DIST_VERSION)
 build-dist: GOFLAGS := $(DIST_GOFLAGS)
@@ -58,4 +58,4 @@ release: test build-dist
 	@ $(MAKE) install
 
 install:
-	@ go install .
+	@ go install --ldflags="-X main.version=$(DIST_VERSION)" .

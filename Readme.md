@@ -17,7 +17,19 @@ go install github.com/matthewmueller/deslop@latest
 ## Usage
 
 ```sh
-deslop ./...
+deslop                   # lint ./...
+deslop ./internal/...    # lint specific packages
+deslop -v                # print version
+deslop --list            # list analyzers
+deslop --only errpath    # run specific analyzers
+deslop --skip noglobals  # skip specific analyzers
+deslop --json ./...      # emit JSON diagnostics
+```
+
+You can also run `deslop` through `go vet`:
+
+```sh
+go vet -vettool=$(which deslop) ./...
 ```
 
 Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyzers.
@@ -75,9 +87,9 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 
 ### Complexity
 
-| Analyzer | Default | Flag |
-|----------|---------|------|
-| `nesting` | Max depth 3 | `-nesting.max` |
-| `params` | Max 4 parameters (excluding `context.Context`, `testing.TB`, and `New`/`Load`/`Open`/`Dial` constructors) | `-params.max` |
-| `funcnaming` | Max 30 chars (45 for `Test*`/`Benchmark*`/`Fuzz*`/`Example*`) | `-funcnaming.max`, `-funcnaming.testmax` |
-| `funclength` | Max 500 lines per function | `-funclength.max` |
+| Analyzer | Limit |
+|----------|-------|
+| `nesting` | Max depth 3 |
+| `params` | Max 4 parameters (excluding `context.Context`, `testing.TB`, and `New`/`Load`/`Open`/`Dial` constructors) |
+| `funcnaming` | Max 30 chars (45 for `Test*`/`Benchmark*`/`Fuzz*`/`Example*`) |
+| `funclength` | Max 500 lines per function |
