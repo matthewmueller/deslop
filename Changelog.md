@@ -1,3 +1,12 @@
+# 0.4.0 / 2026-12-25
+
+- add: `errorsis` analyzer flagging direct `==`/`!=` comparisons between errors in favor of `errors.Is`
+- add: `recvname` analyzer enforcing 1–2 character method receivers and disallowing generic names (`self`, `this`, `me`)
+- add: flag error type assertions (`err.(*MyError)`) in `noerrorsas` in favor of `errors.AsType[T](err)`
+- change: generalize `acronymcase` from a fixed acronym list to any 2+ uppercase run outside a small allowlist (`CLI`, `FS`, `DB`, `OS`, `IO`, `EOF`, `OK`)
+- fix: skip suggesting `testing.TB` in `testhelper` when the helper calls `*testing.T`/`*testing.B`-only methods (e.g. `t.Run`, `b.Loop`) or passes the param to a callee requiring the concrete type
+- fix: apply `-funcnaming.testmax` to `Benchmark*`, `Fuzz*`, and `Example*` in `*_test.go`, not just `Test*`
+
 # 0.3.0 / 2026-12-25
 
 - add: `structfield` analyzer flagging multi-name struct field declarations on one line (`Username, Password string`)
