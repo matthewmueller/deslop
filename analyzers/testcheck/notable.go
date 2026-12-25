@@ -37,10 +37,11 @@ func runNoTable(pass *analysis.Pass) (any, error) {
 		if skipped[pass.Fset.File(rs.Pos())] {
 			return false
 		}
-		if !inTestFunc(stack) {
+		fn := enclosingTestFunc(stack)
+		if fn == nil {
 			return true
 		}
-		if isAnonStructCollection(pass, rs.X) || (isStructCollection(pass, rs.X) && hasTRun(pass, rs.Body)) {
+		if isAnonStructLiteral(pass, rs.X, fn.Body) || (isStructCollection(pass, rs.X) && hasTRun(pass, rs.Body)) {
 			pass.Reportf(rs.Pos(), "avoid table-driven tests; instead either inline the assertions in a single test function or break into separate TestX functions if the cases are meaningfully different")
 		}
 		return true
@@ -49,15 +50,82 @@ func runNoTable(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-func inTestFunc(stack []ast.Node) bool {
+func enclosingTestFunc(stack []ast.Node) *ast.FuncDecl {
 	for i := len(stack) - 2; i >= 0; i-- {
 		fn, ok := stack[i].(*ast.FuncDecl)
 		if !ok {
 			continue
 		}
-		return fn.Recv == nil &&
-			strings.HasPrefix(fn.Name.Name, "Test") &&
-			fn.Name.Name != "TestMain"
+		if fn.Recv == nil && strings.HasPrefix(fn.Name.Name, "Test") && fn.Name.Name != "TestMain" {
+			return fn
+		}
+		return nil
+	}
+	return nil
+}
+
+// isAnonStructLiteral reports whether expr is an inline composite literal or
+// local variable initialized to a composite literal of non-empty anonymous structs.
+// This avoids flagging ranges over decoded JSON response fields like events.Data.
+func isAnonStructLiteral(pass *analysis.Pass, expr ast.Expr, body *ast.BlockStmt) bool {
+	if !isAnonStructCollection(pass, expr) {
+		return false
+	}
+	switch x := expr.(type) {
+	case *ast.CompositeLit:
+		return true
+	case *ast.Ident:
+		return assignedCompositeLit(pass, x, body)
+	}
+	return false
+}
+
+func assignedCompositeLit(pass *analysis.Pass, ident *ast.Ident, body *ast.BlockStmt) bool {
+	target := pass.TypesInfo.Uses[ident]
+	if target == nil || body == nil {
+		return false
+	}
+	found := false
+	ast.Inspect(body, func(n ast.Node) bool {
+		if found || n == nil {
+			return false
+		}
+		switch s := n.(type) {
+		case *ast.AssignStmt:
+			if assignsLitTo(pass, s.Lhs, s.Rhs, target) {
+				found = true
+			}
+		case *ast.ValueSpec:
+			if specAssignsLitTo(pass, s, target) {
+				found = true
+			}
+		}
+		return !found
+	})
+	return found
+}
+
+func assignsLitTo(pass *analysis.Pass, lhs, rhs []ast.Expr, target types.Object) bool {
+	for i, l := range lhs {
+		id, ok := l.(*ast.Ident)
+		if !ok || pass.TypesInfo.ObjectOf(id) != target || i >= len(rhs) {
+			continue
+		}
+		if _, ok := rhs[i].(*ast.CompositeLit); ok {
+			return true
+		}
+	}
+	return false
+}
+
+func specAssignsLitTo(pass *analysis.Pass, spec *ast.ValueSpec, target types.Object) bool {
+	for i, id := range spec.Names {
+		if pass.TypesInfo.ObjectOf(id) != target || i >= len(spec.Values) {
+			continue
+		}
+		if _, ok := spec.Values[i].(*ast.CompositeLit); ok {
+			return true
+		}
 	}
 	return false
 }

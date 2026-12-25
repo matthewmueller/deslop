@@ -65,4 +65,12 @@ func TestNotATable(t *testing.T) {
 	for k := range seen {
 		_ = k
 	}
+
+	// Looping over an inline JSON response struct field is allowed.
+	var resp struct {
+		Data []struct{ Type string }
+	}
+	for _, e := range resp.Data {
+		_ = e.Type
+	}
 }

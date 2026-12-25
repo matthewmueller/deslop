@@ -2,6 +2,8 @@ package complexity
 
 import (
 	"go/ast"
+	"strings"
+	"unicode"
 
 	"github.com/matthewmueller/deslop/internal/check"
 	"golang.org/x/tools/go/analysis"
@@ -9,7 +11,8 @@ import (
 
 const defaultMaxParams = 4
 
-// NewParams flags functions with too many parameters (excluding context.Context).
+// NewParams flags functions with too many parameters (excluding context.Context
+// and dependency-injection constructors like New/New*/Load/Load*).
 func NewParams() *analysis.Analyzer {
 	a := &analysis.Analyzer{
 		Name: "params",
@@ -40,12 +43,29 @@ func checkParamsFile(pass *analysis.Pass, f *ast.File, maxParams int) {
 		if !ok || fn.Type.Params == nil {
 			return true
 		}
+		// Allow large dependency-injection parameter lists in constructors.
+		if fn.Recv == nil && isConstructor(fn.Name.Name) {
+			return false
+		}
 		count := countParams(pass, fn.Type.Params)
 		if count > maxParams {
 			pass.Reportf(fn.Name.Pos(), "function %s has %d parameters (max %d); use an options struct instead", fn.Name.Name, count, maxParams)
 		}
 		return false
 	})
+}
+
+func isConstructor(name string) bool {
+	for _, prefix := range []string{"New", "Load"} {
+		rest, ok := strings.CutPrefix(name, prefix)
+		if !ok {
+			continue
+		}
+		if rest == "" || unicode.IsUpper(rune(rest[0])) {
+			return true
+		}
+	}
+	return false
 }
 
 func countParams(pass *analysis.Pass, params *ast.FieldList) int {

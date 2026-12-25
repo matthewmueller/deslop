@@ -42,8 +42,7 @@ func checkFile(pass *analysis.Pass, f *ast.File) {
 
 func checkElse(pass *analysis.Pass, ifStmt *ast.IfStmt) {
 	if bodyTerminates(ifStmt.Body) {
-		// Allow "else if" chains that also terminate.
-		if elseIf, ok := ifStmt.Else.(*ast.IfStmt); ok && bodyTerminates(elseIf.Body) {
+		if allowElseIf(ifStmt) {
 			return
 		}
 		pass.Reportf(ifStmt.Else.Pos(), "avoid superfluous else block; drop the else and unindent")
@@ -53,6 +52,20 @@ func checkElse(pass *analysis.Pass, ifStmt *ast.IfStmt) {
 	if ok && len(block.List) > maxElseStmts {
 		pass.Reportf(ifStmt.Else.Pos(), "avoid long else blocks (%d statements, max %d); use an early return or extract a helper", len(block.List), maxElseStmts)
 	}
+}
+
+func allowElseIf(ifStmt *ast.IfStmt) bool {
+	elseIf, ok := ifStmt.Else.(*ast.IfStmt)
+	if !ok {
+		return false
+	}
+	// Allow terminating else-if chains (e.g. if err != nil { return } else if ... { return }).
+	if bodyTerminates(elseIf.Body) {
+		return true
+	}
+	// Allow a short else-if that keeps an if-init variable scoped to one block
+	// (e.g. if evt, err := f(); err != nil { return err } else if evt != nil { ... }).
+	return ifStmt.Init != nil && elseIf.Else == nil && len(elseIf.Body.List) <= maxElseStmts
 }
 
 func bodyTerminates(body *ast.BlockStmt) bool {

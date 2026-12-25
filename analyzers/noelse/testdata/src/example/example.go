@@ -25,6 +25,17 @@ func goodElseIf(x int) string {
 	return "negative"
 }
 
+// Allowed: short else-if keeping an if-init variable scoped to one block.
+func goodScopedElseIf(fn func() (string, error)) (string, error) {
+	var msg string
+	if evt, err := fn(); err != nil {
+		return "", err
+	} else if evt != "" {
+		msg = evt
+	}
+	return msg, nil
+}
+
 // Bad: else if that doesn't return after a returning if.
 func badElseIf(x int) string {
 	if x > 0 {
