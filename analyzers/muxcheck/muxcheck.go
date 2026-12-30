@@ -35,7 +35,7 @@ func isFlaggedImport(path string) bool {
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	skipped := check.Skip(pass, true)
+	skipped := check.Skip(pass, false)
 	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
 
 	nodeFilter := []ast.Node{

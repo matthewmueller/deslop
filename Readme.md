@@ -42,7 +42,7 @@ Generated files (`// Code generated ... DO NOT EDIT.`) are skipped by all analyz
 |----------|-------|----------|
 | `envcheck` | `os.Getenv`, `os.LookupEnv` (skips `internal/env`, tests) | `internal/env` with `caarlos0/env/v11` |
 | `clicheck` | `os.Args` (outside `main`), `flag`, `pflag`, `cobra`, `urfave/cli` (skips `internal/cli`, tests) | `internal/cli` with `livebud/cli` |
-| `muxcheck` | `http.NewServeMux`, `gorilla/mux`, `httprouter`, `chi`, `gin`, `echo` | `livebud/mux` |
+| `muxcheck` | `http.NewServeMux`, `gorilla/mux`, `httprouter`, `chi`, `gin`, `echo` (skips tests) | `livebud/mux` |
 | `nolog` | stdlib `log` package (skips tests) | `log/slog` + `matthewmueller/logs` |
 | `nofmt` | `fmt.Print`, `fmt.Printf`, `fmt.Println` (skips tests) | structured logging or an explicit `io.Writer` |
 

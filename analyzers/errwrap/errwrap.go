@@ -53,7 +53,7 @@ func checkFile(pass *analysis.Pass, f *ast.File, errIface *types.Interface) {
 			return true
 		}
 		if hasErrorArg(pass, call.Args[1:], errIface) {
-			pass.Reportf(call.Pos(), "use %%w in fmt.Errorf to wrap errors instead of %%v or %%s")
+			pass.Reportf(call.Pos(), "use %%w in fmt.Errorf to wrap errors instead of %%v or %%s (or use err.Error() if intentionally not wrapping)")
 		}
 		return true
 	})

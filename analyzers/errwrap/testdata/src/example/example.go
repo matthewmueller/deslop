@@ -10,7 +10,12 @@ func good(err error) error {
 }
 
 func bad(err error) error {
-	return fmt.Errorf("failed to connect: %v", err) // want "use %w in fmt.Errorf to wrap errors instead of %v or %s"
+	return fmt.Errorf("failed to connect: %v", err) // want `use %w in fmt\.Errorf to wrap errors instead of %v or %s \(or use err\.Error\(\) if intentionally not wrapping\)`
+}
+
+// OK: intentionally not wrapping by passing err.Error().
+func intentionalNonWrap(err error) error {
+	return fmt.Errorf("invalid response: %s", err.Error())
 }
 
 // OK: creating a new error with context data, no error arg.

@@ -18,4 +18,4 @@ func Load(a, b, c, d, e int) {}
 func Dial(a, b, c, d, e int) {}
 func Open(a, b, c, d, e int) {}
 
-func bad(a, b, c, d, e int) {} // want "function bad has 5 parameters"
+func bad(a, b, c, d, e int) {} // want `function bad has 5 parameters \(max 4\); keep state on the type that owns it, split the function, or group related inputs into a struct`

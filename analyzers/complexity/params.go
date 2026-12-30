@@ -16,7 +16,7 @@ const defaultMaxParams = 4
 func NewParams() *analysis.Analyzer {
 	a := &analysis.Analyzer{
 		Name: "params",
-		Doc:  "reports functions with too many parameters; use an options struct instead",
+		Doc:  "reports functions with too many parameters; keep state on the type that owns it, split the function, or group related inputs into a struct",
 	}
 	var maxParams int
 	a.Flags.IntVar(&maxParams, "max", defaultMaxParams, "maximum allowed parameter count")
@@ -49,7 +49,7 @@ func checkParamsFile(pass *analysis.Pass, f *ast.File, maxParams int) {
 		}
 		count := countParams(pass, fn.Type.Params)
 		if count > maxParams {
-			pass.Reportf(fn.Name.Pos(), "function %s has %d parameters (max %d); use an options struct instead", fn.Name.Name, count, maxParams)
+			pass.Reportf(fn.Name.Pos(), "function %s has %d parameters (max %d); keep state on the type that owns it, split the function, or group related inputs into a struct", fn.Name.Name, count, maxParams)
 		}
 		return false
 	})
