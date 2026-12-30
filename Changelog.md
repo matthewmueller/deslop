@@ -1,3 +1,9 @@
+# 0.5.1 / 2026-12-30
+
+- fix: reword `params` diagnostic to steer toward ownership and splitting before introducing an options struct
+- fix: mention `err.Error()` in `errwrap` diagnostic for intentional non-wrapping
+- fix: skip `*_test.go` in `muxcheck` (matching `envcheck`, `clicheck`, `nolog`, `nofmt`, and `nocontextbg`) so libraries testing `net/http.ServeMux` aren't flagged
+
 # 0.5.0 / 2026-12-25
 
 - add: minimal CLI (`deslop [packages...]`, `-v`/`--version`, `--list`, `--only`, `--skip`, `--json`) using `github.com/livebud/cli` and `golang.org/x/tools/go/analysis/checker`, keeping `go vet -vettool` support via `unitchecker`
